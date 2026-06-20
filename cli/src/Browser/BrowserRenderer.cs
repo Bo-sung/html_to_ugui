@@ -25,6 +25,7 @@ public sealed class BrowserRenderer : IAsyncDisposable
 {
     private IBrowser? _browser;
     private IPage? _page;
+    private LocalServer? _server;
     private readonly HttpClient _http = new();
     private static readonly string ExtractJs = LoadExtractJs();
 
@@ -42,6 +43,25 @@ public sealed class BrowserRenderer : IAsyncDisposable
         return new Uri(abs).AbsoluteUri;
     }
 
+    /// <summary>
+    /// Resolve the URL to navigate. Remote URLs and an explicit base are used as-is;
+    /// a LOCAL file is served over a loopback HTTP server (not file://) so pages that
+    /// fetch relative resources — e.g. React/Babel loading .jsx — actually render.
+    /// </summary>
+    private string ResolveNavigationUrl(RenderOptions opts, Action<string> log)
+    {
+        if (opts.BaseUrl != null) return opts.BaseUrl;
+        var input = opts.Input;
+        if (input.StartsWith("http://") || input.StartsWith("https://") || input.StartsWith("file://")) return input;
+
+        var abs = Path.GetFullPath(input);
+        if (!File.Exists(abs)) throw new FileNotFoundException($"Input file not found: {abs}");
+        _server = new LocalServer(Path.GetDirectoryName(abs)!);
+        var url = _server.Url(Path.GetFileName(abs));
+        log($"  serving {Path.GetDirectoryName(abs)} at http://127.0.0.1:{_server.Port}");
+        return url;
+    }
+
     public async Task OpenAsync(RenderOptions opts, Action<string> log)
     {
         var exe = await ResolveBrowserAsync(log);
@@ -55,7 +75,7 @@ public sealed class BrowserRenderer : IAsyncDisposable
         });
         _page = await _browser.NewPageAsync();
 
-        var url = opts.BaseUrl ?? InputToUrl(opts.Input);
+        var url = ResolveNavigationUrl(opts, log);
         await _page.GoToAsync(url, new NavigationOptions { WaitUntil = new[] { MapWait(opts.WaitUntil) }, Timeout = 60000 });
         if (opts.SettleMs > 0) await Task.Delay(opts.SettleMs);
         // best-effort: wait for web fonts to finish loading
@@ -251,6 +271,7 @@ public sealed class BrowserRenderer : IAsyncDisposable
     {
         if (_page != null) try { await _page.CloseAsync(); } catch { }
         if (_browser != null) try { await _browser.CloseAsync(); } catch { }
+        _server?.Dispose();
         _http.Dispose();
     }
 

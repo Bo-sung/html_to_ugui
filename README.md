@@ -60,6 +60,10 @@ dotnet run --project cli -c Release -- convert \
   --page-name LoginPage \
   --viewport 1280x800 --clean
 ```
+로컬 HTML(상대 경로로 `.jsx` 등을 불러오는 **React/Babel 페이지 포함**)은 CLI가 그
+폴더를 내장 HTTP 서버로 **자동 서빙**해 렌더하므로, `file://`에서 JS가 안 도는 문제 없이
+`--input <로컬.html>`만으로 변환됩니다 (수동 서버 불필요).
+
 출력 폴더(`out/LoginPage`)는 **프로젝트 밖 어디든** 가능. Unity에서
 **Tools ▸ HtmlToUgui ▸ Import Page…** 로 그 폴더를 지정하면, 생성 에셋만
 `Assets/Generated/{Page}/`로 들어갑니다(IR/Debug는 임포트 안 함).
