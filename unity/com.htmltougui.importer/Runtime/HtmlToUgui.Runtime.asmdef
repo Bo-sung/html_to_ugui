@@ -1,0 +1,15 @@
+{
+    "name": "HtmlToUgui.Runtime",
+    "rootNamespace": "HtmlToUgui.Runtime",
+    "references": [
+        "UnityEngine.UI",
+        "Unity.TextMeshPro"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

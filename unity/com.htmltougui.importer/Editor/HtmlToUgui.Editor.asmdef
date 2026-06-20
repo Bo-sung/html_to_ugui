@@ -1,0 +1,19 @@
+{
+    "name": "HtmlToUgui.Editor",
+    "rootNamespace": "HtmlToUgui.Editor",
+    "references": [
+        "HtmlToUgui.Runtime",
+        "UnityEngine.UI",
+        "Unity.TextMeshPro",
+        "Newtonsoft.Json"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

@@ -1,0 +1,23 @@
+{
+  "name": "com.htmltougui.importer",
+  "version": "1.0.0",
+  "displayName": "HTML to UGUI Importer",
+  "description": "Imports html-to-ugui converter output (IR + asset manifest) into a Unity UGUI prefab: sprites, TMP fonts, RoundedImage/CoverImage fills, buttons, inputs, scroll views, and a generated StyleMap. Requires importing TMP Essential Resources once per project.",
+  "unity": "6000.0",
+  "dependencies": {
+    "com.unity.ugui": "2.0.0",
+    "com.unity.nuget.newtonsoft-json": "3.2.1"
+  },
+  "keywords": [
+    "ugui",
+    "tmp",
+    "textmeshpro",
+    "importer",
+    "html",
+    "web",
+    "prefab"
+  ],
+  "author": {
+    "name": "서보성"
+  }
+}
