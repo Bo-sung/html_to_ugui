@@ -1,0 +1,28 @@
+# Auto-normalize line endings; git decides text vs binary.
+* text=auto
+
+# Source — keep LF in the repo
+*.ts   text eol=lf
+*.js   text eol=lf
+*.json text eol=lf
+*.md   text eol=lf
+*.cs   text eol=lf diff=csharp
+
+# Unity YAML assets (text, mergeable with UnityYAMLMerge)
+*.meta   text eol=lf
+*.unity  text eol=lf merge=unityyamlmerge
+*.asset  text eol=lf merge=unityyamlmerge
+*.prefab text eol=lf merge=unityyamlmerge
+*.mat    text eol=lf merge=unityyamlmerge
+*.asmdef text eol=lf
+
+# Binary assets
+*.png   binary
+*.jpg   binary
+*.jpeg  binary
+*.gif   binary
+*.ttf   binary
+*.otf   binary
+*.woff  binary
+*.woff2 binary
+*.zip   binary

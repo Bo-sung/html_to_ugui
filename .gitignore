@@ -1,0 +1,51 @@
+# ---- Node (converter) ----
+node_modules/
+converter/dist/
+*.tsbuildinfo
+*.log
+npm-debug.log*
+
+# ---- OS ----
+.DS_Store
+Thumbs.db
+
+# ---- Editor / IDE ----
+.vs/
+.idea/
+.vscode/
+
+# ---- Claude local settings ----
+.claude/settings.local.json
+
+# ---- Test inputs / outputs added during development ----
+examples/out/
+examples/gamehud/
+
+# ---- Unity sandbox / test project (full project, large) ----
+unity/HtmlToUguiSandbox/
+
+# ---- Stray Unity project artifacts under unity/ (unity/ holds source, not a project) ----
+unity/Library/
+unity/Logs/
+unity/Temp/
+unity/Obj/
+unity/UserSettings/
+unity/Packages/
+unity/ProjectSettings/
+
+# ---- Generic Unity (any nested project dir) ----
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+[Mm]emoryCaptures/
+*.csproj
+*.unityproj
+*.sln
+*.suo
+*.user
+*.booproj
+.vsconfig

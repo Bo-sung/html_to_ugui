@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Login</title>
+<style>
+  :root {
+    --primary: #4f46e5;
+    --danger: #ef4444;
+    --text: #111827;
+    --muted: #6b7280;
+    --panel: #ffffff;
+    --bg: #f3f4f6;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, sans-serif;
+    background: var(--bg);
+    width: 1280px;
+    height: 800px;
+    position: relative;
+  }
+  .panel {
+    position: absolute;
+    left: 460px;
+    top: 190px;
+    width: 360px;
+    height: 420px;
+    background: var(--panel);
+    border-radius: 16px;
+    border: 1px solid #e5e7eb;
+    padding: 32px;
+  }
+  .logo {
+    width: 48px; height: 48px;
+    color: var(--primary);
+  }
+  h1 {
+    font-size: 24px; font-weight: 700; color: var(--text);
+    margin-top: 16px;
+  }
+  p.subtitle { font-size: 14px; color: var(--muted); margin-top: 8px; }
+  label { display: block; font-size: 13px; color: var(--text); margin-top: 20px; }
+  input.field {
+    width: 296px; height: 44px;
+    border: 1px solid #d1d5db; border-radius: 8px;
+    padding: 0 12px; font-size: 14px; color: var(--text);
+    margin-top: 6px;
+  }
+  button.submit {
+    width: 296px; height: 46px;
+    background: var(--primary); color: #ffffff;
+    border: none; border-radius: 8px;
+    font-size: 15px; font-weight: 600;
+    margin-top: 24px; cursor: pointer;
+  }
+  .avatar {
+    position: absolute; right: 24px; top: 24px;
+    width: 40px; height: 40px; border-radius: 20px;
+  }
+</style>
+</head>
+<body>
+  <div class="panel" id="login-panel">
+    <svg class="logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M12 2L2 7l10 5 10-5-10-5z" />
+      <path d="M2 17l10 5 10-5" />
+    </svg>
+    <h1>Welcome back</h1>
+    <p class="subtitle">Sign in to continue to your account</p>
+    <label for="email">Email</label>
+    <input class="field" id="email" type="text" placeholder="you@example.com" />
+    <label for="pw">Password</label>
+    <input class="field" id="pw" type="password" placeholder="••••••••" />
+    <button class="submit" onclick="login()">Sign in</button>
+  </div>
+  <img class="avatar"
+       alt="avatar"
+       src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==" />
+  <script>
+    function login() { console.log('login clicked'); }
+  </script>
+</body>
+</html>
