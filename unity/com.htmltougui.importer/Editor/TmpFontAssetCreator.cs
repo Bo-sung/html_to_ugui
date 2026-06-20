@@ -28,17 +28,28 @@ namespace HtmlToUgui.Editor
                 return null;
             }
 
-            var fontAsset = TMP_FontAsset.CreateFontAsset(
-                sourceFont,
-                90, 9,
-                UnityEngine.TextCore.LowLevel.GlyphRenderMode.SDFAA,
-                1024, 1024,
-                AtlasPopulationMode.Dynamic,
-                enableMultiAtlasSupport: true);
+            TMP_FontAsset fontAsset;
+            try
+            {
+                fontAsset = TMP_FontAsset.CreateFontAsset(
+                    sourceFont,
+                    90, 9,
+                    UnityEngine.TextCore.LowLevel.GlyphRenderMode.SDFAA,
+                    1024, 1024,
+                    AtlasPopulationMode.Dynamic,
+                    enableMultiAtlasSupport: true);
+            }
+            catch (System.Exception e)
+            {
+                // CreateFontAsset NREs when TMP Essential Resources aren't imported.
+                Debug.LogWarning($"[HtmlToUgui] TMP_FontAsset.CreateFontAsset failed for {stem} " +
+                                 $"(import TMP Essential Resources: Window ▸ TextMeshPro). Using fallback. {e.GetType().Name}");
+                return null;
+            }
 
             if (fontAsset == null)
             {
-                Debug.LogWarning($"[HtmlToUgui] TMP_FontAsset.CreateFontAsset failed for {fontFilePath}");
+                Debug.LogWarning($"[HtmlToUgui] TMP_FontAsset.CreateFontAsset returned null for {fontFilePath}");
                 return null;
             }
 
