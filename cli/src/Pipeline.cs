@@ -87,6 +87,24 @@ public static class Pipeline
         var stub = EventStubGenerator.WriteEventStubs(outDir, doc);
         if (stub != null) log("  generated event stubs");
 
+        // Detect reusable component groups (report only — does not change output).
+        if (opts.DetectComponents)
+        {
+            var groups = ComponentDetector.Detect(doc, opts.ComponentThreshold, opts.ComponentMinSize);
+            Writers.WriteComponents(outDir, new
+            {
+                schemaVersion = IrSchema.Version,
+                pageName = opts.PageName,
+                threshold = opts.ComponentThreshold,
+                minDescendants = opts.ComponentMinSize,
+                groupCount = groups.Count,
+                groups,
+            });
+            var top = groups.Where(g => !g.nested).OrderByDescending(g => g.count).Take(6).ToList();
+            log($"  components: {groups.Count} group(s)" +
+                (top.Count > 0 ? " — " + string.Join(", ", top.Select(g => $"{g.name}×{g.count}")) : ""));
+        }
+
         var rf = warnings.ToFiles();
         Writers.WriteDebugReports(outDir,
             new { count = rf.WarningsCount, entries = rf.Warnings },

@@ -59,6 +59,10 @@ namespace HtmlToUgui.Converter
             return (path, manifest);
         }
 
+        /// <summary>Write the reusable-component detection report under Debug/.</summary>
+        public static void WriteComponents(string outDir, object report)
+            => WriteJson(Path.Combine(outDir, OutDirs.Debug, "components.json"), report);
+
         /// <summary>Write the debug JSON reports (warnings / missing / unsupported).</summary>
         public static void WriteDebugReports(string outDir, object warnings, object missing, object unsupported)
         {
