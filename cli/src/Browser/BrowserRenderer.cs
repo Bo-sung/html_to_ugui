@@ -35,14 +35,6 @@ public sealed class BrowserRenderer : IAsyncDisposable
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36");
     }
 
-    public static string InputToUrl(string input)
-    {
-        if (input.StartsWith("http://") || input.StartsWith("https://") || input.StartsWith("file://")) return input;
-        var abs = Path.GetFullPath(input);
-        if (!File.Exists(abs)) throw new FileNotFoundException($"Input file not found: {abs}");
-        return new Uri(abs).AbsoluteUri;
-    }
-
     /// <summary>
     /// Resolve the URL to navigate. Remote URLs and an explicit base are used as-is;
     /// a LOCAL file is served over a loopback HTTP server (not file://) so pages that
@@ -141,26 +133,6 @@ public sealed class BrowserRenderer : IAsyncDisposable
             return await res.Content.ReadAsByteArrayAsync();
         }
         catch { return null; }
-    }
-
-    /// <summary>
-    /// Rasterize SVG markup to a PNG of the given pixel size on a transparent
-    /// background, using a scratch browser page (replaces sharp's SVG rasterizer).
-    /// </summary>
-    public async Task<byte[]> RasterizeSvgAsync(string svgMarkup, int width, int height)
-    {
-        if (_browser == null) throw new InvalidOperationException("OpenAsync first");
-        var page = await _browser.NewPageAsync();
-        try
-        {
-            await page.SetViewportAsync(new ViewPortOptions { Width = width, Height = height });
-            string html =
-                "<!doctype html><html><head><style>html,body{margin:0;padding:0;background:transparent}" +
-                $"svg{{display:block;width:{width}px;height:{height}px}}</style></head><body>{svgMarkup}</body></html>";
-            await page.SetContentAsync(html, new NavigationOptions { WaitUntil = new[] { WaitUntilNavigation.Networkidle0 } });
-            return await page.ScreenshotDataAsync(new ScreenshotOptions { OmitBackground = true, Type = ScreenshotType.Png });
-        }
-        finally { await page.CloseAsync(); }
     }
 
     /// <summary>
