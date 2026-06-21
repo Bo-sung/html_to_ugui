@@ -175,7 +175,7 @@ namespace HtmlToUgui.Editor
                 StyleMapper.Generate(outputAssetDir, doc.pageName, manifest, resolver);
 
                 EditorUtility.DisplayProgressBar("HtmlToUgui", "Building UGUI hierarchy…", 0.7f);
-                var builder = new UguiPrefabBuilder(resolver, doc.pageName);
+                var builder = new UguiPrefabBuilder(resolver, doc.pageName, outputAssetDir);
                 var root = builder.Build(doc);
 
                 EditorUtility.DisplayProgressBar("HtmlToUgui", "Saving prefab…", 0.9f);

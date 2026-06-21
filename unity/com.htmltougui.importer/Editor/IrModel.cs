@@ -110,12 +110,22 @@ namespace HtmlToUgui.Editor
         public InputData input;
         public ScrollData scroll;
 
+        /// <summary>Set on a repeated-subtree root: the reusable component this instances.</summary>
+        public string componentId;
+
         public List<IrNode> children = new List<IrNode>();
     }
 
     public class Viewport
     {
         public float width, height, dpr = 1f;
+    }
+
+    public class ComponentRef
+    {
+        public string id;
+        public string name;
+        public string templateNodeId;
     }
 
     public class IrDocument
@@ -126,6 +136,7 @@ namespace HtmlToUgui.Editor
         public Viewport viewport;
         public string generatedAt;
         public IrNode root;
+        public List<ComponentRef> components;
     }
 
     // --- manifest ---

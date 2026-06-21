@@ -197,6 +197,10 @@ namespace HtmlToUgui.Converter
         public AssetRefs AssetRefs { get; set; } = new AssetRefs();
         public bool Clickable { get; set; }
 
+        /// <summary>Set on a repeated-subtree ROOT: the reusable component this is an instance of.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? ComponentId { get; set; }
+
         public List<IrNode> Children { get; set; } = new List<IrNode>();
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -230,6 +234,19 @@ namespace HtmlToUgui.Converter
         public IrViewport Viewport { get; set; } = new IrViewport();
         public string GeneratedAt { get; set; } = string.Empty;
         public IrNode Root { get; set; } = new IrNode();
+
+        /// <summary>Reusable component templates (repeated subtrees). Null when none detected.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public List<ComponentRef>? Components { get; set; }
+    }
+
+    /// <summary>A reusable component: the structure shared by its instances.</summary>
+    public class ComponentRef
+    {
+        public string Id { get; set; } = string.Empty;
+        public string Name { get; set; } = string.Empty;
+        /// <summary>Node id of the representative instance the prefab is built from.</summary>
+        public string TemplateNodeId { get; set; } = string.Empty;
     }
 
     // -----------------------------------------------------------------------

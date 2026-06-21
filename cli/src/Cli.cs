@@ -19,6 +19,9 @@ public sealed class ConvertOptions
     public bool Debug = false;
     public bool Screenshot = false;
     public string? FallbackFont;
+    public bool DetectComponents = true;
+    public int ComponentThreshold = 3;
+    public int ComponentMinSize = 3;
 }
 
 public static class Cli
@@ -44,6 +47,9 @@ Options:
   --rasterize-svg <bool>   Rasterize SVG to PNG sprites (default true)
   --convert-fonts <bool>   Collect/convert fonts (default true)
   --fallback-font <name>   Fallback font name recorded for unresolved fonts
+  --components <bool>      Detect reusable component groups -> Debug/components.json (default true)
+  --component-threshold <n>  Min repeats to count as a component (default 3)
+  --component-min-size <n>   Min subtree size to be a candidate (default 3)
   --clean                  Remove the output folder before generating
   --debug                  Emit debug screenshot + reports
   --screenshot             Emit source screenshot only
@@ -85,6 +91,9 @@ Options:
             Clean = bare.Contains("clean"),
             Debug = bare.Contains("debug"),
             Screenshot = bare.Contains("screenshot"),
+            DetectComponents = Bool("components", true),
+            ComponentThreshold = flags.TryGetValue("component-threshold", out var ct) ? int.Parse(ct) : 3,
+            ComponentMinSize = flags.TryGetValue("component-min-size", out var cm) ? int.Parse(cm) : 3,
         };
     }
 
