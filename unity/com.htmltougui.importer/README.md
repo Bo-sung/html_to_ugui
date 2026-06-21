@@ -18,8 +18,21 @@ Package Manager(**Window ▸ Package Manager**)에서 셋 중 하나:
 - **로컬 디스크** — `+ ▸ Add package from disk` → 이 폴더의 `package.json` 선택
 - **임베드** — 이 폴더를 프로젝트의 `Packages/` 아래로 복사
 
-설치 후 **한 번만**: Window ▸ TextMeshPro ▸ **Import TMP Essential Resources**
-(TMP 셰이더 + TMP_Settings; 없으면 폰트 생성이 실패합니다).
+### 의존성 체크 & 셋업 (권장 첫 단계)
+
+**Tools ▸ HtmlToUgui ▸ Setup & Dependency Check** 를 열면 필수 항목을 한눈에 확인하고
+누락된 것을 버튼으로 셋업할 수 있습니다:
+
+| 항목 | 누락 시 |
+|------|---------|
+| `com.unity.ugui` (UGUI+TMP) | **Install** (Package Manager) |
+| `com.unity.nuget.newtonsoft-json` | **Install** |
+| **TMP Essential Resources** | **Import** (셰이더+설정; 폰트 생성에 필요) |
+| **.NET 런타임** (CLI 실행) | 상태 표시 (없으면 .NET 8 설치) |
+| **CLI 변환기** (`Tools~/cli`) | **Build** (dotnet publish 자동 실행) |
+
+모두 ✓면 바로 변환 가능. (수동으로도 가능: TMP는 Window ▸ TextMeshPro ▸ Import TMP
+Essential Resources, CLI는 `dotnet publish cli -c Release -o <pkg>/Tools~/cli`.)
 
 ## 사용
 
