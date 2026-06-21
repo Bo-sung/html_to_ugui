@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.IO;
 using System.Reflection;
 using HtmlToUgui.Runtime;
 using TMPro;
@@ -19,16 +21,24 @@ namespace HtmlToUgui.Editor
     {
         private readonly AssetResolver resolver;
         private readonly Type handlerType;
+        private readonly string outputAssetDir;
         private MonoBehaviour handlerInstance;
 
-        public UguiPrefabBuilder(AssetResolver resolver, string pageName)
+        private struct ComponentInfo { public GameObject prefab; public IrNode template; }
+        private readonly Dictionary<string, ComponentInfo> components = new Dictionary<string, ComponentInfo>();
+        private bool inTemplateBuild;
+
+        public UguiPrefabBuilder(AssetResolver resolver, string pageName, string outputAssetDir)
         {
             this.resolver = resolver;
             this.handlerType = FindHandlerType($"{pageName}Handlers");
+            this.outputAssetDir = outputAssetDir;
         }
 
         public GameObject Build(IrDocument doc)
         {
+            if (doc.components != null && doc.components.Count > 0) BuildComponentPrefabs(doc);
+
             var root = BuildNode(doc.root, null);
             // Size the root to the viewport for predictable canvas placement.
             var rt = root.GetComponent<RectTransform>();
@@ -47,6 +57,13 @@ namespace HtmlToUgui.Editor
         // ------------------------------------------------------------------
         private GameObject BuildNode(IrNode node, RectTransform parent)
         {
+            // A repeated-subtree instance: place a nested-prefab instance + overrides.
+            if (!inTemplateBuild && !string.IsNullOrEmpty(node.componentId)
+                && components.TryGetValue(node.componentId, out var comp))
+            {
+                return BuildComponentInstance(node, comp, parent);
+            }
+
             var go = new GameObject(SafeName(node));
             var rt = go.AddComponent<RectTransform>();
             if (parent != null) rt.SetParent(parent, false);
@@ -292,6 +309,9 @@ namespace HtmlToUgui.Editor
         // ------------------------------------------------------------------
         private void WireHandlersPass(IrNode node, GameObject built)
         {
+            // Component instances are nested prefabs; v1 doesn't wire handlers inside them.
+            if (!string.IsNullOrEmpty(node.componentId) && components.ContainsKey(node.componentId)) return;
+
             // Re-walk in lockstep: built children mirror node children order.
             if (node.type == "button" && node.button?.onClickHandlerName != null && handlerInstance != null)
             {
@@ -321,6 +341,107 @@ namespace HtmlToUgui.Editor
             {
                 WireHandlersPass(node.children[i], childRoot.GetChild(i).gameObject);
             }
+        }
+
+        // ------------------------------------------------------------------
+        // Reusable components (nested prefabs)
+        // ------------------------------------------------------------------
+        private void BuildComponentPrefabs(IrDocument doc)
+        {
+            var byId = new Dictionary<string, IrNode>();
+            IndexById(doc.root, byId);
+            string dir = $"{outputAssetDir}/Components";
+            Directory.CreateDirectory(dir);
+
+            foreach (var c in doc.components)
+            {
+                if (c == null || string.IsNullOrEmpty(c.id) || string.IsNullOrEmpty(c.templateNodeId)) continue;
+                if (!byId.TryGetValue(c.templateNodeId, out var tmpl)) continue;
+
+                inTemplateBuild = true;
+                var go = BuildNode(tmpl, null);
+                inTemplateBuild = false;
+
+                // Template root sits at origin; each instance overrides its position.
+                var rt = go.GetComponent<RectTransform>();
+                rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0, 1);
+                rt.anchoredPosition = Vector2.zero;
+
+                var prefab = PrefabUtility.SaveAsPrefabAsset(go, $"{dir}/{SafeFile(c.name)}.prefab");
+                UnityEngine.Object.DestroyImmediate(go);
+                if (prefab != null) components[c.id] = new ComponentInfo { prefab = prefab, template = tmpl };
+            }
+        }
+
+        private GameObject BuildComponentInstance(IrNode node, ComponentInfo comp, RectTransform parent)
+        {
+            var inst = (GameObject)PrefabUtility.InstantiatePrefab(comp.prefab);
+            var rt = inst.GetComponent<RectTransform>();
+            if (parent != null) rt.SetParent(parent, false);
+            ApplyTransform(rt, node);                 // per-instance position/size
+            inst.name = SafeName(node);
+            OverrideWalk(inst.transform, node, comp.template);  // per-instance content
+            return inst;
+        }
+
+        /// <summary>Apply value differences (text/sprite/color) of an instance vs its template, in lockstep.</summary>
+        private void OverrideWalk(Transform go, IrNode inst, IrNode tmpl)
+        {
+            ApplyNodeOverride(go.gameObject, inst, tmpl);
+            int ic = inst.children?.Count ?? 0, tc = tmpl.children?.Count ?? 0;
+            int n = Math.Min(go.childCount, Math.Min(ic, tc));
+            for (int i = 0; i < n; i++) OverrideWalk(go.GetChild(i), inst.children[i], tmpl.children[i]);
+        }
+
+        private void ApplyNodeOverride(GameObject go, IrNode inst, IrNode tmpl)
+        {
+            string it = inst.text?.text, tt = tmpl.text?.text;
+            if (it != tt)
+            {
+                var tmp = go.GetComponent<TextMeshProUGUI>();
+                if (tmp != null) tmp.text = it ?? string.Empty;
+            }
+            if (!ColorEq(inst.style?.color, tmpl.style?.color))
+            {
+                var tmp = go.GetComponent<TextMeshProUGUI>();
+                if (tmp != null && inst.style?.color != null) tmp.color = inst.style.color.ToColor();
+            }
+
+            string isp = inst.assetRefs?.sprite, tsp = tmpl.assetRefs?.sprite;
+            if (isp != tsp)
+            {
+                var img = go.GetComponent<Image>();
+                if (img != null)
+                {
+                    var s = !string.IsNullOrEmpty(isp) ? resolver.GetSprite(isp) : null;
+                    if (s != null) img.sprite = s;
+                    if (!string.IsNullOrEmpty(isp) && resolver.IsTintableIcon(isp, out var tint)) img.color = tint;
+                }
+            }
+            else if (string.IsNullOrEmpty(isp) && !ColorEq(inst.style?.backgroundColor, tmpl.style?.backgroundColor))
+            {
+                var img = go.GetComponent<Image>();
+                if (img != null) img.color = inst.style?.backgroundColor != null ? inst.style.backgroundColor.ToColor() : Color.clear;
+            }
+        }
+
+        private static void IndexById(IrNode n, Dictionary<string, IrNode> map)
+        {
+            if (!string.IsNullOrEmpty(n.id)) map[n.id] = n;
+            if (n.children != null) foreach (var c in n.children) IndexById(c, map);
+        }
+
+        private static bool ColorEq(IrColor a, IrColor b)
+        {
+            if (a == null && b == null) return true;
+            if (a == null || b == null) return false;
+            return a.r == b.r && a.g == b.g && a.b == b.b && a.a == b.a;
+        }
+
+        private static string SafeFile(string s)
+        {
+            foreach (var ch in Path.GetInvalidFileNameChars()) s = s.Replace(ch, '_');
+            return string.IsNullOrEmpty(s) ? "Component" : s;
         }
 
         // ------------------------------------------------------------------

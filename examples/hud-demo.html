@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Squad Loadout — HUD Demo</title>
+<style>
+  :root {
+    --bg: #0a0e17;
+    --panel: #121826;
+    --panel-2: #1a2030;
+    --line: #25304a;
+    --ink: #d7e1f0;
+    --ink-dim: #7e8aa3;
+    --accent: #46e0c8;
+    --accent-deep: #0f7c6e;
+    --warn: #ff9e4a;
+    --danger: #ff5d6c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 1280px; height: 800px; position: relative;
+    background: var(--bg); color: var(--ink);
+    font-family: system-ui, "Segoe UI", sans-serif;
+    overflow: hidden;
+  }
+
+  /* top bar */
+  .topbar {
+    position: absolute; left: 0; top: 0; width: 1280px; height: 56px;
+    background: var(--panel); border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; padding: 0 24px; gap: 14px;
+  }
+  .logo { width: 28px; height: 28px; color: var(--accent); }
+  .title { font-size: 18px; font-weight: 700; letter-spacing: 1px; }
+  .title .sub { color: var(--ink-dim); font-weight: 400; font-size: 13px; margin-left: 8px; }
+  .credits {
+    margin-left: auto; font-size: 14px; color: var(--accent);
+    background: var(--panel-2); border: 1px solid var(--line);
+    border-radius: 8px; padding: 6px 14px;
+  }
+
+  /* left: squad grid */
+  .squad {
+    position: absolute; left: 24px; top: 80px; width: 840px; height: 632px;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+    padding: 18px;
+  }
+  .panel-h { font-size: 13px; font-weight: 700; letter-spacing: 2px; color: var(--ink-dim); margin-bottom: 14px; }
+  .grid { display: flex; flex-wrap: wrap; gap: 12px; }
+
+  /* the repeated component */
+  .unit {
+    width: 192px; height: 132px;
+    background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px;
+    padding: 12px; position: relative;
+  }
+  .unit .sigil { width: 34px; height: 34px; color: var(--accent); }
+  .unit .name { font-size: 15px; font-weight: 600; margin-top: 8px; }
+  .unit .role { font-size: 12px; color: var(--ink-dim); margin-top: 2px; }
+  .unit .lvl {
+    position: absolute; right: 10px; top: 10px; font-size: 12px; font-weight: 700;
+    color: var(--accent); background: rgba(70,224,200,.12);
+    border-radius: 6px; padding: 2px 8px;
+  }
+  .unit .bar { position: absolute; left: 12px; right: 12px; bottom: 12px; height: 5px;
+    background: var(--line); border-radius: 3px; }
+  .unit .bar > span { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+
+  /* right: detail */
+  .detail {
+    position: absolute; left: 888px; top: 80px; width: 368px; height: 510px;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px;
+  }
+  .detail .big { font-size: 22px; font-weight: 700; }
+  .detail .tag { font-size: 13px; color: var(--ink-dim); margin-top: 4px; }
+  .stat { display: flex; justify-content: space-between; font-size: 14px;
+    padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .stat .v { color: var(--accent); font-weight: 600; }
+
+  /* bottom actions */
+  .actions { position: absolute; left: 888px; top: 612px; width: 368px; height: 100px; }
+  .btn {
+    width: 368px; height: 46px; border: none; border-radius: 10px;
+    font-size: 15px; font-weight: 600; cursor: pointer; color: #04130f;
+    background: var(--accent);
+  }
+  .btn.ghost { background: transparent; color: var(--ink-dim);
+    border: 1px solid var(--line); margin-top: 8px; }
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <svg class="logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path d="M12 2l8 4v6c0 5-3.5 8-8 10-4.5-2-8-5-8-10V6l8-4z"/>
+      <path d="M9 12l2 2 4-4"/>
+    </svg>
+    <div class="title"><span>SQUAD LOADOUT</span> <span class="sub">// pre-mission</span></div>
+    <div class="credits">◇ 1,240 CR</div>
+  </div>
+
+  <div class="squad">
+    <div class="panel-h">SQUAD ROSTER</div>
+    <div class="grid" id="grid"></div>
+  </div>
+
+  <div class="detail">
+    <div class="big">Vega</div>
+    <div class="tag">Vanguard · Lv 24</div>
+    <div class="stat"><span>Armor</span><span class="v">182</span></div>
+    <div class="stat"><span>Shield</span><span class="v">96</span></div>
+    <div class="stat"><span>Damage</span><span class="v">47</span></div>
+    <div class="stat"><span>Speed</span><span class="v">12.4</span></div>
+    <div class="stat"><span>Range</span><span class="v">28 m</span></div>
+  </div>
+
+  <div class="actions">
+    <button class="btn" onclick="deploy()">DEPLOY SQUAD</button>
+    <button class="btn ghost" onclick="back()">BACK</button>
+  </div>
+
+  <script>
+    // Build a roster of repeated unit cards (the reusable component).
+    var units = [
+      ['Vega','Vanguard',24,90],['Rook','Sentinel',19,72],['Mara','Striker',21,64],['Juno','Medic',17,55],
+      ['Cael','Recon',22,80],['Nyx','Striker',15,48],['Orin','Vanguard',26,95],['Pax','Sentinel',18,60],
+      ['Sable','Recon',20,70],['Wren','Medic',23,84],['Zeph','Striker',16,52],['Lux','Vanguard',25,88]
+    ];
+    var sigil = '<svg class="sigil" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">' +
+      '<circle cx="12" cy="12" r="9"/><path d="M12 5l4 7-4 7-4-7z"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg>';
+    var html = '';
+    for (var i = 0; i < units.length; i++) {
+      var u = units[i];
+      html += '<div class="unit">' +
+        '<div class="lvl">L' + u[2] + '</div>' + sigil +
+        '<div class="name">' + u[0] + '</div>' +
+        '<div class="role">' + u[1] + '</div>' +
+        '<div class="bar"><span style="width:' + u[3] + '%"></span></div>' +
+        '</div>';
+    }
+    document.getElementById('grid').innerHTML = html;
+    function deploy() { console.log('deploy'); }
+    function back() { console.log('back'); }
+  </script>
+</body>
+</html>
