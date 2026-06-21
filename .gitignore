@@ -1,9 +1,11 @@
-# ---- Node (converter) ----
-node_modules/
-converter/dist/
-*.tsbuildinfo
+# ---- .NET CLI ----
+cli/bin/
+cli/obj/
+*.user
+
+# ---- misc ----
 *.log
-npm-debug.log*
+out/
 
 # ---- OS ----
 .DS_Store
@@ -20,6 +22,9 @@ Thumbs.db
 # ---- Test inputs / outputs added during development ----
 examples/out/
 examples/gamehud/
+
+# ---- Published CLI binaries bundled into the package (built via dotnet publish) ----
+unity/com.htmltougui.importer/Tools~/
 
 # ---- Unity sandbox / test project (full project, large) ----
 unity/HtmlToUguiSandbox/
@@ -49,3 +54,6 @@ unity/ProjectSettings/
 *.user
 *.booproj
 .vsconfig
+
+# ...but the .NET CLI project file IS real source (not Unity-generated) — keep it.
+!cli/HtmlToUgui.Cli.csproj
