@@ -3,6 +3,17 @@
 All notable changes to this package are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/).
 
+## [1.1.0] - 2026-06-22
+
+### Added
+- **Reusable components**: repeated structures detected by the converter are now
+  extracted as nested prefabs. The importer builds one `Components/{Name}.prefab`
+  per component and places each occurrence as a prefab instance with per-instance
+  overrides (root position/size, TMP text, `Image` sprite + tint, colors). Editing
+  the component prefab updates every instance.
+- `IrNode.componentId` and `IrDocument.components` in the IR model;
+  `UguiPrefabBuilder` now takes the output directory to write component prefabs.
+
 ## [1.0.0] - 2026-06-20
 
 ### Added
