@@ -12,8 +12,16 @@ public sealed class ComponentGroup
     public int count { get; set; }
     public int subtreeSize { get; set; }
     public bool nested { get; set; }          // every instance sits inside another group's instance
+    public bool extracted { get; set; }       // actually promoted to a component (outermost-wins)
     public string signature { get; set; } = ""; // short hash of the structural signature
     public List<string> sampleNodeIds { get; set; } = new();
+}
+
+/// <summary>A detected component: its report row plus the actual instance nodes.</summary>
+public sealed class DetectedComponent
+{
+    public ComponentGroup Report { get; set; } = new();
+    public List<IrNode> Instances { get; set; } = new();
 }
 
 /// <summary>
@@ -24,7 +32,7 @@ public sealed class ComponentGroup
 /// </summary>
 public static class ComponentDetector
 {
-    public static List<ComponentGroup> Detect(IrDocument doc, int threshold, int minDescendants)
+    public static List<DetectedComponent> Detect(IrDocument doc, int threshold, int minDescendants)
     {
         var sigCache = new Dictionary<IrNode, string>();
         var sizeCache = new Dictionary<IrNode, int>();
@@ -77,7 +85,7 @@ public static class ComponentDetector
                 if (!ReferenceEquals(d, root) && groupRoots.Contains(d)) insideAnother.Add(d);
 
         var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var result = new List<ComponentGroup>();
+        var result = new List<DetectedComponent>();
         foreach (var kv in groups
                      .OrderByDescending(g => Size(g.Value[0]))
                      .ThenByDescending(g => g.Value.Count))
@@ -85,19 +93,50 @@ public static class ComponentDetector
             var nodes = kv.Value;
             var dominant = nodes[0].ClassList != null && nodes[0].ClassList.Count > 0 ? nodes[0].ClassList[0] : nodes[0].Tag;
             var name = UniqueName(PascalCase(dominant), used);
-            result.Add(new ComponentGroup
+            result.Add(new DetectedComponent
             {
-                id = "cmp_" + PathUtil.Slug(name),
-                name = name,
-                dominantClass = dominant,
-                count = nodes.Count,
-                subtreeSize = Size(nodes[0]),
-                nested = nodes.All(insideAnother.Contains),
-                signature = ShortHash(kv.Key),
-                sampleNodeIds = nodes.Take(3).Select(n => n.Id).ToList(),
+                Report = new ComponentGroup
+                {
+                    id = "cmp_" + PathUtil.Slug(name),
+                    name = name,
+                    dominantClass = dominant,
+                    count = nodes.Count,
+                    subtreeSize = Size(nodes[0]),
+                    nested = nodes.All(insideAnother.Contains),
+                    signature = ShortHash(kv.Key),
+                    sampleNodeIds = nodes.Take(3).Select(n => n.Id).ToList(),
+                },
+                Instances = nodes,
             });
         }
         return result;
+    }
+
+    /// <summary>
+    /// Tag the IR for extraction: set <see cref="IrNode.ComponentId"/> on every
+    /// instance of each OUTERMOST (non-nested) component and populate
+    /// <see cref="IrDocument.Components"/>. Nested groups are left as part of their
+    /// parent component's template.
+    /// </summary>
+    public static void TagIr(IrDocument doc, List<DetectedComponent> comps)
+    {
+        // comps are ordered outermost-first (largest subtree). Claim each extracted
+        // component's descendants so smaller groups inside it are skipped (stay inline
+        // in the parent's prefab) — the importer then never meets a nested componentId.
+        var claimed = new HashSet<IrNode>();
+        var refs = new List<ComponentRef>();
+        foreach (var c in comps)
+        {
+            if (c.Instances.Any(claimed.Contains)) continue; // inside an already-extracted component
+            foreach (var inst in c.Instances)
+            {
+                inst.ComponentId = c.Report.id;
+                foreach (var d in Descendants(inst)) claimed.Add(d);
+            }
+            c.Report.extracted = true;
+            refs.Add(new ComponentRef { Id = c.Report.id, Name = c.Report.name, TemplateNodeId = c.Instances[0].Id });
+        }
+        doc.Components = refs.Count > 0 ? refs : null;
     }
 
     private static IEnumerable<IrNode> Descendants(IrNode n)

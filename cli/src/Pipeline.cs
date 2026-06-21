@@ -81,16 +81,24 @@ public static class Pipeline
 
         log("Building IR...");
         var doc = new IRBuilder(collected, warnings).Build(snapshot, opts.PageName);
+
+        // Detect reusable component groups and tag the IR (componentId + components).
+        List<DetectedComponent>? components = null;
+        if (opts.DetectComponents)
+        {
+            components = ComponentDetector.Detect(doc, opts.ComponentThreshold, opts.ComponentMinSize);
+            ComponentDetector.TagIr(doc, components);
+        }
+
         var irPath = Writers.WriteIR(outDir, doc);
         var (manifestPath, _) = Writers.WriteManifest(outDir, opts.PageName, assets, collected.ColorTokens, collected.FontIndex);
 
         var stub = EventStubGenerator.WriteEventStubs(outDir, doc);
         if (stub != null) log("  generated event stubs");
 
-        // Detect reusable component groups (report only — does not change output).
-        if (opts.DetectComponents)
+        if (components != null)
         {
-            var groups = ComponentDetector.Detect(doc, opts.ComponentThreshold, opts.ComponentMinSize);
+            var groups = components.Select(c => c.Report).ToList();
             Writers.WriteComponents(outDir, new
             {
                 schemaVersion = IrSchema.Version,
@@ -98,10 +106,11 @@ public static class Pipeline
                 threshold = opts.ComponentThreshold,
                 minDescendants = opts.ComponentMinSize,
                 groupCount = groups.Count,
+                extracted = groups.Count(g => g.extracted),
                 groups,
             });
-            var top = groups.Where(g => !g.nested).OrderByDescending(g => g.count).Take(6).ToList();
-            log($"  components: {groups.Count} group(s)" +
+            var top = groups.Where(g => g.extracted).OrderByDescending(g => g.count).Take(6).ToList();
+            log($"  components: {groups.Count(g => g.extracted)} extracted / {groups.Count} group(s)" +
                 (top.Count > 0 ? " — " + string.Join(", ", top.Select(g => $"{g.name}×{g.count}")) : ""));
         }
 
