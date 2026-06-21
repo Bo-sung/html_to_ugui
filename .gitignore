@@ -54,3 +54,6 @@ unity/ProjectSettings/
 *.user
 *.booproj
 .vsconfig
+
+# ...but the .NET CLI project file IS real source (not Unity-generated) — keep it.
+!cli/HtmlToUgui.Cli.csproj
